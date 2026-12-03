@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Pedidos</title>
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+</head>
+<body>
+  <h1>Pedidos</h1>
+
+  <input id="buscar" placeholder="ID o nombre">
+  <button id="btnBuscar">Buscar</button>
+  <button id="btnTodos">Ver todos</button>
+
+  <table border="1">
+    <thead><tr><th>Id</th><th>Cliente</th><th>Producto</th><th>Cantidad</th><th>Precio</th></tr></thead>
+    <tbody id="tabla"></tbody>
+  </table>
+  <p id="mensaje"></p>
+
+  <h2>Nuevo pedido</h2>
+  <input id="cliente" placeholder="Cliente">
+  <input id="producto" placeholder="Producto">
+  <input id="cantidad" type="number" placeholder="Cantidad">
+  <input id="precio" type="number" placeholder="Precio">
+  <button id="btnGuardar">Guardar</button>
+
+  <script>
+    // Dibuja la tabla
+    function mostrar(lista) {
+      $("#tabla").empty();
+      lista.forEach(function (p) {
+        $("#tabla").append("<tr><td>" + p.id + "</td><td>" + p.cliente + "</td><td>" +
+          p.producto + "</td><td>" + p.cantidad + "</td><td>" + p.precio + "</td></tr>");
+      });
+    }
+
+    // Cargar todos
+    function cargar() {
+      $("#mensaje").text("");
+      $.get("/api/pedidos", mostrar);
+    }
+
+    // Buscar: números = ID, texto = nombre
+    $("#btnBuscar").click(function () {
+      var q = $("#buscar").val().trim();
+      if (q === "") { cargar(); return; }
+      if (/^\d+$/.test(q)) {
+        $.get("/api/pedidos/" + q)
+          .done(function (p) { mostrar([p]); })
+          .fail(function () { mostrar([]); $("#mensaje").text("No existe ese ID"); });
+      } else {
+        $.get("/api/pedidos/buscar", { nombre: q }, mostrar);
+      }
+    });
+
+    $("#btnTodos").click(cargar);
+
+    // Guardar (POST)
+    $("#btnGuardar").click(function () {
+      var pedido = {
+        cliente: $("#cliente").val(),
+        producto: $("#producto").val(),
+        cantidad: Number($("#cantidad").val()),
+        precio: Number($("#precio").val())
+      };
+      $.ajax({
+        url: "/api/pedidos",
+        method: "POST",
+        contentType: "application/json",
+        data: JSON.stringify(pedido),
+        success: function () { cargar(); $("#mensaje").text("Pedido guardado"); },
+        error: function () { $("#mensaje").text("Datos inválidos"); }
+      });
+    });
+
+    cargar();
+  </script>
+</body>
+</html>
